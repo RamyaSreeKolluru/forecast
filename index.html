@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Was the forecaster wrong?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a public warning bulletin, plain and urgent, readable on a phone in 60 seconds
+   IDEA: an emergency-broadcast card you can play with
+   PICTURE: two live bars, "forecast" vs "what happened", that move with the slider
+   COLOUR and TYPE: white ground, ink, signal red accent, cool slate support; Archivo + Inter
+   LAYOUT: single column, three short bands: the paradox, cry wolf, read more */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eef0f3);--mute:light-dark(#5b6270,#a3aab6);--red:light-dark(#d7263d,#ff5a6e);--slate:light-dark(#3c6e8f,#7fb3d5);--panel:light-dark(#f2f4f7,#1c2026);--line:light-dark(#dde1e7,#2c323b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:760px;margin:0 auto}
+.alert{background:var(--red);color:#fff;padding:10px max(5vw,16px);font:500 14px/1.3 Archivo,sans-serif}
+h1{font:700 clamp(32px,7vw,48px)/1.05 Archivo,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.15 Archivo,sans-serif;margin:0 0 8px}
+p{margin:0 0 12px;max-width:62ch}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--panel);border-radius:14px;padding:18px;margin:16px 0}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:10px 0}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.bar{height:28px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .35s ease}
+.f i{background:var(--slate)}.a i{background:var(--red)}
+label{display:block;font-weight:500;margin-top:10px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.verdict div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px}
+.verdict b{display:block;font:700 18px/1.2 Archivo,sans-serif;margin-bottom:4px}
+.bad b{color:var(--red)}.good b{color:var(--slate)}
+button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+#rounds{display:grid;gap:8px;margin-top:14px}
+.rd{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.rd .bar{height:20px}
+.rd span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#msg{min-height:3em;margin-top:12px;font-weight:500}
+ul{padding-left:1.2em;margin:0}li{margin:6px 0}
+a{color:var(--slate)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5em}.row .bar{grid-column:1/-1;order:3}.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="alert">Public warning: a dangerous virus is spreading. Stay home.</div>
+
+<section class="band">
+  <h1>Was the forecaster wrong?</h1>
+  <p>A forecaster says <b>10,000 people</b> will die if nobody changes anything. The warning goes out and people react. Use the slider to choose how many listen.</p>
+
+  <div class="card">
+    <div class="row f"><span>Forecast</span><div class="bar"><i id="bf" style="width:100%"></i></div><span>10,000</span></div>
+    <div class="row a"><span>What happened</span><div class="bar"><i id="ba"></i></div><span id="na"></span></div>
+
+    <label for="c">People who listened: <span id="cv"></span></label>
+    <input id="c" type="range" min="0" max="100" value="80">
+
+    <div class="verdict">
+      <div class="bad"><b id="hl"></b>Scored as an <i>unconditional</i> forecast ("X will happen"), the forecast looks <span id="off"></span>.</div>
+      <div class="good"><b>Exactly right</b>Scored as a <i>conditional</i> forecast ("X happens if nobody acts"), it was correct. The warning itself changed the outcome.</div>
+    </div>
+  </div>
+  <p class="mute">Toy model: each person who listens cuts their risk by 90%. The numbers are for illustration only.</p>
+</section>
+
+<hr>
+
+<section class="band">
+  <h2>The cry wolf effect</h2>
+  <p>Each time a warning works, people see a mild outcome and decide it was a false alarm. Their trust drops, so fewer of them listen to the next warning. Keep issuing the same warning and watch what happens.</p>
+  <div class="card">
+    <div class="btns">
+      <button id="go">Issue warning</button>
+      <button id="rs" class="ghost">Reset</button>
+    </div>
+    <div id="rounds"></div>
+    <div id="msg">Trust starts at 90%.</div>
+  </div>
+  <p class="mute">Toy model: trust drops 15 points each time the public calls it "overhyped". Studies disagree about how strong this effect is in practice, for example in hurricane evacuations.</p>
+</section>
+
+<hr>
+
+<section class="band">
+  <h2>Go deeper</h2>
+  <ul>
+    <li><a href="https://en.wikipedia.org/wiki/Self-defeating_prophecy">Self-defeating prophecy</a>: the warning prevents what it predicts.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Self-fulfilling_prophecy">Self-fulfilling prophecy</a>: the forecast causes what it predicts (bank runs).</li>
+    <li><a href="https://en.wikipedia.org/wiki/Preparedness_paradox">Preparedness paradox</a>: Y2K and other disasters that were avoided.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Lucas_critique">Lucas critique</a>: why economic forecasts break once people react to policy.</li>
+  </ul>
+  <p class="mute" style="margin-top:14px">Made for a 3-minute talk: "Forecasting is hard."</p>
+</section>
+
+<script>
+{
+const BASE=10000, EFF=0.9;
+const fmt=n=>Math.round(n).toLocaleString('en-CA');
+const c=document.getElementById('c');
+function upd(){
+  const p=c.value/100, d=BASE*(1-EFF*p);
+  document.getElementById('cv').textContent=c.value+'%';
+  document.getElementById('ba').style.width=(d/BASE*100)+'%';
+  document.getElementById('na').textContent=fmt(d);
+  const err=Math.round((1-d/BASE)*100);
+  document.getElementById('hl').textContent=err>=50?'"Overhyped!"':err>=20?'"Exaggerated"':'"Spot on"';
+  document.getElementById('off').textContent=err===0?'perfect':err+'% too high';
+}
+c.addEventListener('input',upd);upd();
+
+let trust=0.9, hist=[];
+const R=document.getElementById('rounds'), M=document.getElementById('msg'), G=document.getElementById('go');
+function draw(){
+  R.innerHTML=hist.map((h,i)=>`<div class="rd a"><span>Warning ${i+1}</span><div class="bar"><i style="width:${h.d/BASE*100}%"></i></div><span>${fmt(h.d)} deaths</span></div>`).join('');
+}
+G.addEventListener('click',()=>{
+  const d=BASE*(1-EFF*trust);
+  hist.push({d,t:trust});
+  draw();
+  const t0=Math.round(trust*100);
+  trust=Math.max(0,trust-0.15);
+  const t1=Math.round(trust*100);
+  if(trust<=0.001){M.textContent=`Only ${t0}% listened to this warning, and now nobody trusts the forecaster. The forecast was the same every time. The deaths went up because trust went down.`;G.disabled=true;}
+  else M.textContent=`${t0}% listened, so the outcome looked mild and the public said "false alarm". Trust falls to ${t1}%.`;
+});
+document.getElementById('rs').addEventListener('click',()=>{trust=0.9;hist=[];draw();G.disabled=false;M.textContent='Trust starts at 90%.';});
+}
+</script>
+</body>
+</html>
