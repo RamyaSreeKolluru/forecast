@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Was the forecaster wrong?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eef0f3);--mute:light-dark(#5b6270,#a3aab6);--red:light-dark(#d7263d,#ff5a6e);--slate:light-dark(#3c6e8f,#7fb3d5);--green:light-dark(#1f7a4d,#5fd39a);--panel:light-dark(#f2f4f7,#1c2026);--line:light-dark(#dde1e7,#2c323b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:760px;margin:0 auto}
+.alert{background:var(--red);color:#fff;padding:10px max(5vw,16px);font:500 14px/1.3 Archivo,sans-serif}
+h1{font:700 clamp(30px,7vw,46px)/1.05 Archivo,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.15 Archivo,sans-serif;margin:0 0 8px}
+p{margin:0 0 12px;max-width:62ch}
+.mute{color:var(--mute);font-size:14px}
+.how{background:var(--panel);border-radius:14px;padding:14px 18px;margin:14px 0 0}
+.how ol{margin:6px 0 0;padding-left:1.3em}.how li{margin:4px 0}
+.card{background:var(--panel);border-radius:14px;padding:18px;margin:16px 0}
+.step{font:700 13px/1 Archivo,sans-serif;color:var(--red);margin-bottom:6px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:10px 0}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.bar{height:28px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .35s ease}
+.f i{background:var(--slate)}.a i{background:var(--red)}
+label{display:block;font-weight:500;margin-top:10px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.saved{margin:4px 0 0;font-weight:500;color:var(--green)}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.verdict>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px}
+.verdict .q{background:none;border:0;padding:0;font-size:13px;color:var(--mute);margin-bottom:6px}
+.verdict b{display:block;font:700 20px/1.2 Archivo,sans-serif;margin-bottom:4px}
+.bad b{color:var(--red)}.good b{color:var(--green)}
+.big{font:700 26px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+#rounds{display:grid;gap:8px;margin-top:14px}
+.rd{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.rd .bar{height:20px}
+.rd span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.msg{min-height:3em;margin-top:12px;font-weight:500}
+.people{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:12px 0}
+.people span{aspect-ratio:1;border-radius:50%;background:var(--slate);display:grid;place-items:center;color:#fff;font:700 12px Archivo,sans-serif;transition:background .25s}
+.people span.out{background:var(--red)}
+.vault{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.pill{display:inline-block;padding:6px 12px;border-radius:999px;font:700 15px Archivo,sans-serif;color:#fff}
+.pill.ok{background:var(--green)}.pill.fail{background:var(--red)}
+ul{padding-left:1.2em;margin:0}li{margin:6px 0}
+a{color:var(--slate)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5em}.row .bar{grid-column:1/-1;order:3}.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i,.people span{transition:none}}
+</style>
+</head>
+<body>
+<div class="alert">Public warning: a dangerous virus is spreading. Stay home.</div>
+
+<section class="band">
+  <h1>Was the forecaster wrong?</h1>
+  <p>Forecasts change what people do, and what people do changes the outcome. That makes it hard to say whether a forecast was right.</p>
+  <div class="how">
+    <b>How to use this page (2 minutes)</b>
+    <ol>
+      <li><b>Virus warning:</b> drag the slider and compare the two grades.</li>
+      <li><b>Cry wolf:</b> tap "Issue warning" again and again.</li>
+      <li><b>Bank run:</b> drag the slider and see when a false rumour comes true.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="step">PART 1 · SELF-DEFEATING PROPHECY</div>
+  <h2>The virus warning</h2>
+  <p>A forecaster says: <b>"If nobody changes anything, 10,000 people will die."</b> The warning goes out. You choose how many people listen.</p>
+
+  <div class="card">
+    <label for="c" style="margin-top:0">People who stayed home: <span id="cv"></span></label>
+    <input id="c" type="range" min="0" max="100" value="80">
+
+    <div class="row f"><span>Forecast (if nobody acts)</span><div class="bar"><i style="width:100%"></i></div><span>10,000</span></div>
+    <div class="row a"><span>What actually happened</span><div class="bar"><i id="ba"></i></div><span id="na"></span></div>
+    <p class="saved" id="sv"></p>
+
+    <div class="verdict">
+      <div class="bad">
+        <div class="q">Grade 1: compare the forecast with what happened</div>
+        <b id="hl"></b>
+        Forecast missed by <span class="big" id="e1"></span>
+      </div>
+      <div class="good">
+        <div class="q">Grade 2: compare the forecast with what would have happened if nobody acted</div>
+        <b>"Exactly right"</b>
+        Forecast missed by <span class="big">0%</span>
+        <div style="margin-top:6px">The gap isn't an error. It's <span id="sv2"></span> lives saved because people listened.</div>
+      </div>
+    </div>
+  </div>
+  <p><b>The point:</b> Grade 2 never changes, because the forecast was always correct about what happens <i>if nobody acts</i>. Grade 1 gets worse the more people listen. The more the warning works, the more wrong it looks. This is the gap between <b>conditional</b> and <b>unconditional</b> forecasts.</p>
+  <p class="mute">Toy model: each person who stays home cuts their risk by 90%. The numbers are for illustration only.</p>
+</section>
+
+<hr>
+
+<section class="band">
+  <div class="step">PART 2 · THE PARADOX OF WARNING</div>
+  <h2>The cry wolf effect</h2>
+  <p>Each time a warning works, the outcome looks mild and people decide it was a false alarm. Their trust drops, so fewer of them listen next time. Keep issuing <b>the same warning</b> and watch what happens.</p>
+  <div class="card">
+    <div class="btns">
+      <button id="go">Issue warning</button>
+      <button id="rs" class="ghost">Reset</button>
+    </div>
+    <div id="rounds"></div>
+    <div class="msg" id="msg">Trust starts at 90%.</div>
+  </div>
+  <p class="mute">Toy model: trust drops 15 points each time the public calls a warning "overhyped". Studies disagree about how strong this effect is in practice, for example in hurricane evacuations.</p>
+</section>
+
+<hr>
+
+<section class="band">
+  <div class="step">PART 3 · SELF-FULFILLING PROPHECY</div>
+  <h2>The bank run</h2>
+  <p>A bank is perfectly healthy. Like every bank, it lends most deposits out and keeps cash for only <b>3 of its 10 depositors</b>. Then a rumour starts: <b>"The bank is going to fail."</b> Choose how many depositors believe it and pull their money out.</p>
+  <div class="card">
+    <label for="b" style="margin-top:0">Depositors who believe the rumour: <span id="bv"></span></label>
+    <input id="b" type="range" min="0" max="10" value="0">
+    <div class="people" id="pp" aria-hidden="true"></div>
+    <div class="vault"><span id="bs" class="pill ok"></span><span id="cash"></span></div>
+    <div class="msg" id="bm"></div>
+  </div>
+  <p><b>The point:</b> the rumour was false when it started. It came true <i>because</i> people believed it. This is the opposite trap to Part 1: the forecast looks right, but only because of the reaction it caused.</p>
+  <p class="mute">Toy model of a bank run. Real banks also have deposit insurance and central bank lending, which exist to stop exactly this.</p>
+</section>
+
+<hr>
+
+<section class="band">
+  <h2>Go deeper</h2>
+  <ul>
+    <li><a href="https://en.wikipedia.org/wiki/Self-defeating_prophecy">Self-defeating prophecy</a>: the warning prevents what it predicts.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Self-fulfilling_prophecy">Self-fulfilling prophecy</a>: the forecast causes what it predicts.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Preparedness_paradox">Preparedness paradox</a>: Y2K and other disasters that were avoided.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Bank_run">Bank run</a>: why rumours can take down healthy banks.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Lucas_critique">Lucas critique</a>: why economic forecasts break once people react to policy.</li>
+  </ul>
+  <p class="mute" style="margin-top:14px">Made for a 3-minute talk: "Forecasting is hard."</p>
+</section>
+
+<script>
+{
+const BASE=10000, EFF=0.9;
+const fmt=n=>Math.round(n).toLocaleString('en-CA');
+const $=id=>document.getElementById(id);
+
+const c=$('c');
+function upd(){
+  const p=c.value/100, d=BASE*(1-EFF*p), saved=BASE-d;
+  const err=Math.round(saved/BASE*100);
+  $('cv').textContent=c.value+'%';
+  $('ba').style.width=(d/BASE*100)+'%';
+  $('na').textContent=fmt(d);
+  $('sv').textContent=saved>0?`Gap: ${fmt(saved)} fewer deaths than forecast`:'No gap: nobody listened, so the forecast came true.';
+  $('sv2').textContent=fmt(saved);
+  $('e1').textContent=err+'%';
+  $('hl').textContent=err>=50?'"Overhyped!"':err>=20?'"Exaggerated"':'"Spot on"';
+}
+c.addEventListener('input',upd);upd();
+
+let trust=0.9, hist=[];
+const G=$('go');
+function drawRounds(){
+  $('rounds').innerHTML=hist.map((h,i)=>`<div class="rd a"><span>Warning ${i+1}</span><div class="bar"><i style="width:${h/BASE*100}%"></i></div><span>${fmt(h)} deaths</span></div>`).join('');
+}
+G.addEventListener('click',()=>{
+  const d=BASE*(1-EFF*trust);
+  hist.push(d);drawRounds();
+  const t0=Math.round(trust*100);
+  trust=Math.max(0,trust-0.15);
+  const t1=Math.round(trust*100);
+  if(trust<0.001){$('msg').textContent=`Only ${t0}% listened this time, and now nobody trusts the forecaster. The forecast was identical every time. Deaths rose because trust fell.`;G.disabled=true;}
+  else $('msg').textContent=`${t0}% listened, so the outcome looked mild and the public said "false alarm". Trust falls to ${t1}%.`;
+});
+$('rs').addEventListener('click',()=>{trust=0.9;hist=[];drawRounds();G.disabled=false;$('msg').textContent='Trust starts at 90%.';});
+
+const b=$('b'), RES=3;
+function bank(){
+  const n=+b.value, fail=n>RES;
+  $('bv').textContent=n+' of 10';
+  $('pp').innerHTML=Array.from({length:10},(_,i)=>`<span class="${i<n?'out':''}">${i<n?'−$':'$'}</span>`).join('');
+  const s=$('bs');
+  s.textContent=fail?'Bank fails':'Bank survives';
+  s.className='pill '+(fail?'fail':'ok');
+  $('cash').textContent=`Cash left in the vault: ${Math.max(0,RES-n)} of ${RES}`;
+  $('bm').textContent=n===0?'Nobody believes the rumour. The bank is fine.'
+    :!fail?`${n} withdrew, and the bank can still pay them. The rumour fizzles.`
+    :`${n} tried to withdraw, but there's only cash for ${RES}. The bank collapses, and the rumour "comes true".`;
+}
+b.addEventListener('input',bank);bank();
+}
+</script>
+</body>
+</html>
